@@ -38,3 +38,5 @@ mod tests {
 
 pub mod wire;
 pub mod lexer;
+
+pub mod program;
