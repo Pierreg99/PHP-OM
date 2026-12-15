@@ -1,0 +1,16 @@
+{
+  "contract": "omega-foundation",
+  "version": "0.1.0",
+  "repository": "PHP-OM",
+  "implementation": "experimental",
+  "transport": "not_implemented",
+  "capabilities": "deny_by_default",
+  "targets": {
+    "windows": "not_run",
+    "linux": "not_run",
+    "macos": "not_run",
+    "android": "planned",
+    "ios": "planned",
+    "wasm": "planned"
+  }
+}
