@@ -35,3 +35,6 @@ mod tests {
     }
     #[test] fn overflow() { assert_eq!(execute("<?php echo 9223372036854775807 + 1;"), Err(Error::Overflow)); }
 }
+
+pub mod wire;
+pub mod lexer;
