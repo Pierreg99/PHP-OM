@@ -6,6 +6,9 @@ on:
       - 'src/**'
       - 'tests/**'
       - 'Cargo.*'
+      - 'examples/**'
+      - 'ffi/**'
+      - 'tools/**'
       - '.github/workflows/core.yml'
   workflow_dispatch:
 permissions:
@@ -34,3 +37,5 @@ jobs:
         env:
           PHP_OM_ORACLE: '1'
         run: cargo +stable test --locked --test differential live_php_oracle -- --nocapture
+      - name: Exported C ABI and binary wire process probe
+        run: python tools/verify_abi.py
