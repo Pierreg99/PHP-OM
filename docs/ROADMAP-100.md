@@ -1,49 +1,49 @@
 # PHP-OM ULTRA — 100 prioritized phases / 100 priorisierte Phasen
 
-Evidence ledger: A = authored subset, pending new CI; O = open. No new phase accepted until pinned tests. Existing ROADMAP-50 retained as historical baseline, this is the expanded plan. Each gate requires positive/negative fixtures and a recorded result on the relevant target.
+Evidence ledger: V = Wave 03 bounded MVP verified at c342fe97 (18 tests on each desktop OS); A = Wave 04 authored subset pending CI; O = open. V is historical, not proof for current HEAD. No new phase accepted until pinned tests. Existing ROADMAP-50 retained as historical baseline, this is the expanded plan. Each gate requires positive/negative fixtures and a recorded result on the relevant target.
 
 | Phase | Module / gate | Status |
 |---|---|---|
-| 001 | Lexer: source bound | A |
-| 002 | Lexer: token spans | A |
-| 003 | Lexer: ASCII identifiers | A |
-| 004 | Lexer: UTF-8 literals | A |
-| 005 | Lexer: escape subset | A |
-| 006 | Parser: expression grammar | A |
-| 007 | Parser: precedence | A |
-| 008 | Parser: AST | A |
-| 009 | Parser: statement grammar | A |
-| 010 | Parser: parse bounds | A |
-| 011 | Values: checked integer operations | A |
-| 012 | Values: float semantics | O |
-| 013 | Values: boolean/null | O |
+| 001 | Lexer: source bound | V |
+| 002 | Lexer: token spans | V |
+| 003 | Lexer: ASCII identifiers | V |
+| 004 | Lexer: UTF-8 literals | V |
+| 005 | Lexer: escape subset | V |
+| 006 | Parser: expression grammar | V |
+| 007 | Parser: precedence | V |
+| 008 | Parser: AST | V |
+| 009 | Parser: statement grammar | V |
+| 010 | Parser: parse bounds | V |
+| 011 | Values: checked integer operations | V |
+| 012 | Values: float semantics | A |
+| 013 | Values: boolean/null | A |
 | 014 | Values: byte strings | O |
 | 015 | Values: coercion matrix | O |
-| 016 | Variables/functions: assignments | A |
-| 017 | Variables/functions: isolated scopes | A |
-| 018 | Variables/functions: return-expression functions | A |
-| 019 | Variables/functions: arity/duplicates | A |
-| 020 | Variables/functions: recursive call bounds | A |
-| 021 | Language growth: arrays | O |
+| 016 | Variables/functions: assignments | V |
+| 017 | Variables/functions: isolated scopes | V |
+| 018 | Variables/functions: return-expression functions | V |
+| 019 | Variables/functions: arity/duplicates | V |
+| 020 | Variables/functions: recursive call bounds | V |
+| 021 | Language growth: arrays | A |
 | 022 | Language growth: ordered maps | O |
-| 023 | Language growth: branches | O |
-| 024 | Language growth: loops | O |
+| 023 | Language growth: branches | A |
+| 024 | Language growth: loops | A |
 | 025 | Language growth: references | O |
 | 026 | Objects: classes | O |
 | 027 | Objects: interfaces | O |
 | 028 | Objects: inheritance | O |
 | 029 | Objects: exceptions | O |
 | 030 | Objects: namespaces | O |
-| 031 | Compiler: IR schema | O |
-| 032 | Compiler: AST lowering | O |
+| 031 | Compiler: IR schema | A |
+| 032 | Compiler: AST lowering | A |
 | 033 | Compiler: bytecode encoding | O |
 | 034 | Compiler: bytecode verification | O |
 | 035 | Compiler: optimizer | O |
-| 036 | VM: stack machine | O |
-| 037 | VM: call frames | O |
-| 038 | VM: VM error model | O |
-| 039 | VM: interpreter parity | O |
-| 040 | VM: execution fuel | O |
+| 036 | VM: stack machine | A |
+| 037 | VM: call frames | A |
+| 038 | VM: VM error model | A |
+| 039 | VM: interpreter parity | A |
+| 040 | VM: execution fuel | A |
 | 041 | Memory: heap objects | O |
 | 042 | Memory: allocation quotas | O |
 | 043 | Memory: tracing GC | O |
@@ -75,7 +75,7 @@ Evidence ledger: A = authored subset, pending new CI; O = open. No new phase acc
 | 069 | Web/database: SQL adapters | O |
 | 070 | Web/database: request isolation | O |
 | 071 | Compatibility: versioned PHP oracle | O |
-| 072 | Compatibility: differential fixtures | O |
+| 072 | Compatibility: differential fixtures | A |
 | 073 | Compatibility: autoloading | O |
 | 074 | Compatibility: Composer resolver | O |
 | 075 | Compatibility: framework smoke tests | O |

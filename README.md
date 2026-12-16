@@ -26,3 +26,11 @@ Integration is planned, not operational. Existing [wire specification](docs/WIRE
 ## Editions / Editionen
 
 Lite · Web · Server · Developer · Secure · Ultra — planned distribution profiles, not released packages.
+
+## Wave 04 — AST & bytecode VM (experimental)
+
+```sh
+printf '%s' '<?php $n=3; while ($n) {echo $n; $n=$n-1;}' | cargo run --locked -- --php-vm
+PHP_OM_ORACLE=1 cargo test --locked --test differential live_php_oracle -- --nocapture
+```
+Expected: 321. [Wave 04 evidence / Nachweise](docs/WAVE-04.md). PHP is a test oracle only; no Zend Engine dependency in runtime. New CI acceptance pending.

@@ -1,5 +1,5 @@
 //! Independent, deliberately bounded MVP language frontend and evaluator.
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, rc::Rc};
 
 const MAX_SOURCE: usize = 65_536;
 const MAX_TOKENS: usize = 512;
@@ -8,13 +8,13 @@ const MAX_STEPS: usize = 10_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode { PhpSubset, Omega }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Fault { Syntax, Limit, Overflow, Type, Undefined, Arity, Duplicate }
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Value { Int(i64), Text(String) }
-#[derive(Clone, Debug, PartialEq, Eq)]
-enum Tok { Name(String), Var(String), Int(i64), Text(String), Echo, Function, Return, Let, Fn, Print, Add, Sub, Mul, Eq, Lp, Rp, Lb, Rb, Comma, Semi, End }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
+pub enum Value { Int(i64), Float(f64), Bool(bool), Null, Text(String), Array(Rc<Vec<Value>>) }
+#[derive(Clone, Debug, PartialEq)]
+enum Tok { Name(String), Var(String), Int(i64), Float(f64), Text(String), True, False, Null, If, Else, While, LS, RS, Echo, Function, Return, Let, Fn, Print, Add, Sub, Mul, Eq, Lp, Rp, Lb, Rb, Comma, Semi, End }
+#[derive(Clone, Debug, PartialEq)]
 struct Token { kind: Tok, start: usize, end: usize }
 
 fn tokenize(source: &str, mode: Mode) -> Result<Vec<Token>, Fault> {
@@ -34,7 +34,14 @@ fn tokenize(source: &str, mode: Mode) -> Result<Vec<Token>, Fault> {
             '0'..='9' => {
                 let mut n = c.to_string();
                 while matches!(it.peek(), Some((_, x)) if x.is_ascii_digit()) { n.push(it.next().unwrap().1); }
-                Tok::Int(n.parse().map_err(|_| Fault::Overflow)?)
+                if matches!(it.peek(), Some((_, '.'))) {
+                    n.push(it.next().unwrap().1);
+                    if !matches!(it.peek(), Some((_, x)) if x.is_ascii_digit()) { return Err(Fault::Syntax); }
+                    while matches!(it.peek(), Some((_, x)) if x.is_ascii_digit()) { n.push(it.next().unwrap().1); }
+                    let f: f64 = n.parse().map_err(|_| Fault::Syntax)?;
+                    if !f.is_finite() { return Err(Fault::Overflow); }
+                    Tok::Float(f)
+                } else { Tok::Int(n.parse().map_err(|_| Fault::Overflow)?) }
             }
             '\'' => {
                 let mut s = String::new();
@@ -68,12 +75,14 @@ fn tokenize(source: &str, mode: Mode) -> Result<Vec<Token>, Fault> {
                     (Mode::Omega, "fn") => Tok::Fn,
                     (Mode::Omega, "print") => Tok::Print,
                     (_, "return") => Tok::Return,
+                    (_, "true") => Tok::True, (_, "false") => Tok::False, (_, "null") => Tok::Null,
+                    (_, "if") => Tok::If, (_, "else") => Tok::Else, (_, "while") => Tok::While,
                     _ => Tok::Name(n),
                 }}
             }
             '+' => Tok::Add, '-' => Tok::Sub, '*' => Tok::Mul, '=' => Tok::Eq,
             '(' => Tok::Lp, ')' => Tok::Rp, '{' => Tok::Lb, '}' => Tok::Rb,
-            ',' => Tok::Comma, ';' => Tok::Semi,
+            ',' => Tok::Comma, ';' => Tok::Semi, '[' => Tok::LS, ']' => Tok::RS,
             _ => return Err(Fault::Syntax),
         };
         if out.len() >= MAX_TOKENS { return Err(Fault::Limit); }
@@ -84,12 +93,12 @@ fn tokenize(source: &str, mode: Mode) -> Result<Vec<Token>, Fault> {
     Ok(out)
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Op { Add, Sub, Mul }
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Expr { Lit(Value), Var(String), Neg(Box<Expr>), Bin(Op, Box<Expr>, Box<Expr>), Call(String, Vec<Expr>) }
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Stmt { Assign(String, Expr), Output(Expr), Function(String, Vec<String>, Expr) }
+#[derive(Clone, Debug, PartialEq)]
+pub enum Expr { Lit(Value), Var(String), Neg(Box<Expr>), Bin(Op, Box<Expr>, Box<Expr>), Call(String, Vec<Expr>), Array(Vec<Expr>), Index(Box<Expr>, Box<Expr>) }
+#[derive(Clone, Debug, PartialEq)]
+pub enum Stmt { Assign(String, Expr), Output(Expr), Function(String, Vec<String>, Expr), If(Expr, Vec<Stmt>, Vec<Stmt>), While(Expr, Vec<Stmt>) }
 struct Parser { tokens: Vec<Token>, pos: usize, mode: Mode }
 impl Parser {
     fn peek(&self) -> &Tok { &self.tokens[self.pos].kind }
@@ -112,6 +121,23 @@ impl Parser {
         let mut lhs = match self.take() {
             Tok::Int(n) => Expr::Lit(Value::Int(n)),
             Tok::Text(s) => Expr::Lit(Value::Text(s)),
+            Tok::Float(f) => Expr::Lit(Value::Float(f)),
+            Tok::True => Expr::Lit(Value::Bool(true)),
+            Tok::False => Expr::Lit(Value::Bool(false)),
+            Tok::Null => Expr::Lit(Value::Null),
+            Tok::LS => {
+                let mut items = Vec::new();
+                if self.peek() != &Tok::RS {
+                    loop {
+                        items.push(self.expr(0, depth + 1)?);
+                        if self.peek() != &Tok::Comma { break; }
+                        self.take();
+                        if self.peek() == &Tok::RS { break; }
+                    }
+                }
+                self.need(Tok::RS)?;
+                Expr::Array(items)
+            }
             Tok::Var(n) => Expr::Var(n),
             Tok::Sub => Expr::Neg(Box::new(self.expr(3, depth + 1)?)),
             Tok::Lp => { let x = self.expr(0, depth + 1)?; self.need(Tok::Rp)?; x }
@@ -132,6 +158,13 @@ impl Parser {
             _ => return Err(Fault::Syntax),
         };
         loop {
+            if self.peek() == &Tok::LS {
+                self.take();
+                let key = self.expr(0, depth + 1)?;
+                self.need(Tok::RS)?;
+                lhs = Expr::Index(Box::new(lhs), Box::new(key));
+                continue;
+            }
             let (prec, op) = match self.peek() {
                 Tok::Add => (1, Op::Add), Tok::Sub => (1, Op::Sub), Tok::Mul => (2, Op::Mul),
                 _ => break,
@@ -143,12 +176,36 @@ impl Parser {
         }
         Ok(lhs)
     }
-    fn stmt(&mut self) -> Result<Stmt, Fault> {
+    fn block(&mut self, depth: usize) -> Result<Vec<Stmt>, Fault> {
+        if depth > MAX_DEPTH { return Err(Fault::Limit); }
+        self.need(Tok::Lb)?;
+        let mut out = Vec::new();
+        while self.peek() != &Tok::Rb {
+            if self.peek() == &Tok::End { return Err(Fault::Syntax); }
+            out.push(self.stmt(depth)?);
+        }
+        self.need(Tok::Rb)?;
+        Ok(out)
+    }
+    fn stmt(&mut self, depth: usize) -> Result<Stmt, Fault> {
         match self.peek() {
             Tok::Echo | Tok::Print => {
                 self.take(); let e = self.expr(0, 0)?; self.need(Tok::Semi)?; Ok(Stmt::Output(e))
             }
+            Tok::If => {
+                self.take(); self.need(Tok::Lp)?;
+                let cond = self.expr(0, 0)?; self.need(Tok::Rp)?;
+                let yes = self.block(depth + 1)?;
+                let no = if self.peek() == &Tok::Else { self.take(); self.block(depth + 1)? } else { Vec::new() };
+                Ok(Stmt::If(cond, yes, no))
+            }
+            Tok::While => {
+                self.take(); self.need(Tok::Lp)?;
+                let cond = self.expr(0, 0)?; self.need(Tok::Rp)?;
+                Ok(Stmt::While(cond, self.block(depth + 1)?))
+            }
             Tok::Function | Tok::Fn => {
+                if depth != 0 { return Err(Fault::Syntax); }
                 self.take();
                 let Tok::Name(name) = self.take() else { return Err(Fault::Syntax); };
                 self.need(Tok::Lp)?;
@@ -181,8 +238,53 @@ impl Parser {
 pub fn parse(source: &str, mode: Mode) -> Result<Vec<Stmt>, Fault> {
     let mut p = Parser { tokens: tokenize(source, mode)?, pos: 0, mode };
     let mut out = Vec::new();
-    while p.peek() != &Tok::End { out.push(p.stmt()?); }
+    while p.peek() != &Tok::End { out.push(p.stmt(0)?); }
     Ok(out)
+}
+
+pub(crate) fn neg(v: Value) -> Result<Value, Fault> {
+    match v {
+        Value::Int(n) => Ok(Value::Int(n.checked_neg().ok_or(Fault::Overflow)?)),
+        Value::Float(n) => Ok(Value::Float(-n)),
+        _ => Err(Fault::Type),
+    }
+}
+pub(crate) fn arithmetic(op: &Op, a: Value, b: Value) -> Result<Value, Fault> {
+    if let (Value::Int(a), Value::Int(b)) = (&a, &b) {
+        let n = match op { Op::Add => a.checked_add(*b), Op::Sub => a.checked_sub(*b), Op::Mul => a.checked_mul(*b) };
+        return Ok(Value::Int(n.ok_or(Fault::Overflow)?));
+    }
+    fn numeric(v: Value) -> Result<f64, Fault> {
+        match v { Value::Int(n) => Ok(n as f64), Value::Float(n) => Ok(n), _ => Err(Fault::Type) }
+    }
+    let (a,b) = (numeric(a)?, numeric(b)?);
+    let n = match op { Op::Add => a+b, Op::Sub => a-b, Op::Mul => a*b };
+    if !n.is_finite() { return Err(Fault::Overflow); }
+    Ok(Value::Float(n))
+}
+pub(crate) fn truth(v: &Value) -> bool {
+    match v {
+        Value::Null => false, Value::Bool(v) => *v, Value::Int(v) => *v != 0,
+        Value::Float(v) => *v != 0.0, Value::Text(v) => !v.is_empty() && v != "0",
+        Value::Array(v) => !v.is_empty(),
+    }
+}
+pub(crate) fn index(v: Value, k: Value) -> Result<Value, Fault> {
+    let (Value::Array(a), Value::Int(i)) = (v,k) else { return Err(Fault::Type); };
+    a.get(usize::try_from(i).map_err(|_| Fault::Undefined)?).cloned().ok_or(Fault::Undefined)
+}
+pub(crate) fn append(output: &mut String, v: Value) -> Result<(), Fault> {
+    let s = match v {
+        Value::Int(n) => n.to_string(), Value::Float(n) => n.to_string(),
+        Value::Bool(true) => "1".into(), Value::Bool(false) | Value::Null => String::new(),
+        Value::Text(s) => s, Value::Array(_) => return Err(Fault::Type),
+    };
+    if output.len() + s.len() > MAX_SOURCE { return Err(Fault::Limit); }
+    output.push_str(&s); Ok(())
+}
+pub(crate) fn tick(steps: &mut usize) -> Result<(), Fault> {
+    if *steps == 0 { return Err(Fault::Limit); }
+    *steps -= 1; Ok(())
 }
 
 type Env = BTreeMap<String, Value>;
@@ -194,16 +296,14 @@ fn eval(e: &Expr, env: &Env, funcs: &Functions<'_>, steps: &mut usize, depth: us
     match e {
         Expr::Lit(v) => Ok(v.clone()),
         Expr::Var(n) => env.get(n).cloned().ok_or(Fault::Undefined),
-        Expr::Neg(e) => {
-            let Value::Int(v) = eval(e, env, funcs, steps, depth + 1)? else { return Err(Fault::Type); };
-            Ok(Value::Int(v.checked_neg().ok_or(Fault::Overflow)?))
+        Expr::Neg(e) => neg(eval(e, env, funcs, steps, depth + 1)?),
+        Expr::Bin(op, a, b) => arithmetic(op, eval(a, env, funcs, steps, depth + 1)?, eval(b, env, funcs, steps, depth + 1)?),
+        Expr::Array(items) => {
+            let mut values = Vec::new();
+            for item in items { values.push(eval(item, env, funcs, steps, depth + 1)?); }
+            Ok(Value::Array(Rc::new(values)))
         }
-        Expr::Bin(op, a, b) => {
-            let Value::Int(a) = eval(a, env, funcs, steps, depth + 1)? else { return Err(Fault::Type); };
-            let Value::Int(b) = eval(b, env, funcs, steps, depth + 1)? else { return Err(Fault::Type); };
-            let n = match op { Op::Add => a.checked_add(b), Op::Sub => a.checked_sub(b), Op::Mul => a.checked_mul(b) };
-            Ok(Value::Int(n.ok_or(Fault::Overflow)?))
-        }
+        Expr::Index(a,k) => index(eval(a, env, funcs, steps, depth + 1)?, eval(k, env, funcs, steps, depth + 1)?),
         Expr::Call(name, args) => {
             let (params, body) = funcs.get(name.as_str()).copied().ok_or(Fault::Undefined)?;
             if params.len() != args.len() { return Err(Fault::Arity); }
@@ -226,18 +326,29 @@ pub fn execute_program(source: &str, mode: Mode) -> Result<String, Fault> {
     let mut env = Env::new();
     let mut steps = MAX_STEPS;
     let mut output = String::new();
-    for s in &ast {
+    run_block(&ast, &mut env, &funcs, &mut steps, &mut output)?;
+    Ok(output)
+}
+fn run_block(ast: &[Stmt], env: &mut Env, funcs: &Functions<'_>, steps: &mut usize, output: &mut String) -> Result<(), Fault> {
+    for s in ast {
+        tick(steps)?;
         match s {
-            Stmt::Assign(n, e) => { env.insert(n.clone(), eval(e, &env, &funcs, &mut steps, 0)?); }
-            Stmt::Output(e) => {
-                let v = match eval(e, &env, &funcs, &mut steps, 0)? { Value::Int(n) => n.to_string(), Value::Text(s) => s };
-                if output.len() + v.len() > MAX_SOURCE { return Err(Fault::Limit); }
-                output.push_str(&v);
-            }
+            Stmt::Assign(n,e) => { let v = eval(e, env, funcs, steps, 0)?; env.insert(n.clone(), v); }
+            Stmt::Output(e) => append(output, eval(e, env, funcs, steps, 0)?)?,
             Stmt::Function(..) => {}
+            Stmt::If(c,yes,no) => {
+                let branch = if truth(&eval(c, env, funcs, steps, 0)?) { yes } else { no };
+                run_block(branch, env, funcs, steps, output)?;
+            }
+            Stmt::While(c,body) => {
+                while truth(&eval(c, env, funcs, steps, 0)?) {
+                    tick(steps)?;
+                    run_block(body, env, funcs, steps, output)?;
+                }
+            }
         }
     }
-    Ok(output)
+    Ok(())
 }
 
 #[cfg(test)]

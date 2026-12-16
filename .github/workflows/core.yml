@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'tests/**'
       - 'Cargo.*'
       - '.github/workflows/core.yml'
   workflow_dispatch:
@@ -28,3 +29,8 @@ jobs:
       - run: rustc +stable --version
       - run: cargo +stable test --locked --all-targets
       - run: cargo +stable build --locked
+      - name: PHP oracle differential (existing Linux runner)
+        if: runner.os == 'Linux'
+        env:
+          PHP_OM_ORACLE: '1'
+        run: cargo +stable test --locked --test differential live_php_oracle -- --nocapture
