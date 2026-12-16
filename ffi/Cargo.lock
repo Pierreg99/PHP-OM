@@ -1,0 +1,12 @@
+version = 3
+
+[[package]]
+name = "omega-abi-export"
+version = "0.1.0"
+dependencies = [
+ "php-om",
+]
+
+[[package]]
+name = "php-om"
+version = "0.1.0"
