@@ -1,17 +1,17 @@
 # 50 prioritized phases / 50 priorisierte Phasen
 
-Status A = authored, not tested; C = CI configured, not verified; O = open. No phase accepted without evidence. Sequence is dependency-first; only one bounded wave at a time.
+Status V = verified for the stated bounded scope; P = partial; A = authored, not tested; C = CI configured, not verified; O = open. No phase accepted without evidence. Sequence is dependency-first; only one bounded wave at a time.
 
 | ID | Deliverable | Status | Acceptance evidence |
 |---|---|---|---|
-| PH-01 | Core baseline | A | Runnable core baseline demonstration and relevant positive/negative tests at pinned commit |
-| PH-02 | Frame codec | A | Runnable frame codec demonstration and relevant positive/negative tests at pinned commit |
-| PH-03 | Lexer foundation | A | Runnable lexer foundation demonstration and relevant positive/negative tests at pinned commit |
-| PH-04 | Desktop CI | C | Successful Linux/Windows/macOS jobs at same commit |
-| PH-05 | Protocol interoperability | O | Runnable protocol interoperability demonstration and relevant positive/negative tests at pinned commit |
-| PH-06 | Token spans | O | Runnable token spans demonstration and relevant positive/negative tests at pinned commit |
-| PH-07 | Expression parser | O | Runnable expression parser demonstration and relevant positive/negative tests at pinned commit |
-| PH-08 | AST | O | Runnable ast demonstration and relevant positive/negative tests at pinned commit |
+| PH-01 | Core baseline | V | Runnable core baseline demonstration and relevant positive/negative tests at pinned commit |
+| PH-02 | Frame codec | V | Runnable frame codec demonstration and relevant positive/negative tests at pinned commit |
+| PH-03 | Lexer foundation | V | Runnable lexer foundation demonstration and relevant positive/negative tests at pinned commit |
+| PH-04 | Desktop CI | V | Successful Linux/Windows/macOS jobs at same commit |
+| PH-05 | Protocol interoperability | V | Runnable protocol interoperability demonstration and relevant positive/negative tests at pinned commit |
+| PH-06 | Token spans | V | Runnable token spans demonstration and relevant positive/negative tests at pinned commit |
+| PH-07 | Expression parser | V | Runnable expression parser demonstration and relevant positive/negative tests at pinned commit |
+| PH-08 | AST | V | Runnable ast demonstration and relevant positive/negative tests at pinned commit |
 | PH-09 | Precedence | O | Runnable precedence demonstration and relevant positive/negative tests at pinned commit |
 | PH-10 | Integer semantics | O | Runnable integer semantics demonstration and relevant positive/negative tests at pinned commit |
 | PH-11 | Float semantics | O | Runnable float semantics demonstration and relevant positive/negative tests at pinned commit |
@@ -54,3 +54,5 @@ Status A = authored, not tested; C = CI configured, not verified; O = open. No p
 | PH-48 | Mobile adapters | O | Runnable mobile adapters demonstration and relevant positive/negative tests at pinned commit |
 | PH-49 | WASM build | O | Runnable wasm build demonstration and relevant positive/negative tests at pinned commit |
 | PH-50 | Release acceptance | O | Runnable release acceptance demonstration and relevant positive/negative tests at pinned commit |
+
+Wave 03 evidence: run 49785162444, 28 Linux Rust tests; 3/3 desktop ABI jobs; 12/12 directed HELLO pairs in Runtime run 49785184817. V for bounded core baseline, frame, CI, HELLO interoperability, lexer/token spans/AST/parser subset only; full production/security/native coverage not implied. Wave 04 new SDK pending.

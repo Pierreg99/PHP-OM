@@ -39,3 +39,5 @@ jobs:
         run: cargo +stable test --locked --test differential live_php_oracle -- --nocapture
       - name: Exported C ABI and binary wire process probe
         run: python tools/verify_abi.py
+      - name: Authenticated local IPC regression
+        run: python tools/test_omega_ipc.py

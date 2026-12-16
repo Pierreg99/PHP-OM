@@ -1,0 +1,9 @@
+# OMEGA authenticated pipe SDK v1 / Authentifizierte lokale IPC
+
+Bounded trusted-parent/child stdin/stdout batch protocol; no network listener, no shell, no remote access. The only operation is a read-only existing native Wire HELLO probe. A random 256-bit HMAC key and 128-bit session ID are generated per launch and passed through child environment, removed before native probe launch. This assumes trusted parent, child executable, Python interpreter and OS account; same-user process inspection, compromised binaries and privileged adversaries are out of scope. No encryption or OS identity attestation. Do not treat this as a general sandbox.
+
+Frame: little-endian struct <4sB16sIH (magic OMAU, direction 1 request / 2 reply, session, sequence u32, length u16), payload <=256 bytes, HMAC-SHA-256 tag over header+payload. At most four frames per session; strict zero-based sequence, exact framing, constant-time tag check, reject wrong direction/session/replay/truncation/oversize. All requests validated before native probe; no response on invalid batch. Fresh key and session prevent reuse across SDK launches. Responses authenticated separately by direction. Process timeout 20s, native probe timeout 3s per request. No secret logging or persistent secret storage.
+
+SDK: tools/omega_ipc.py exchange(probe, messages), trusted local build path only. Build via existing verify_abi.py, run python tools/test_omega_ipc.py. CI reuses existing three desktop runner jobs, no extra service. Native Android/iOS/WASM adapters, production OS credential stores, persistent transports, authorization for state-changing operations, installers, and studio integration remain OPEN. Python desktop reference adapter is not a native mobile implementation.
+
+DE: Authentifizierter lokaler Referenztransport mit Replay-Schutz und begrenztem Funktionsumfang. Neue Tests noch nicht abgenommen; keine Produktivfreigabe.
