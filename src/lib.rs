@@ -42,3 +42,5 @@ pub mod lexer;
 pub mod program;
 
 pub mod vm;
+
+pub mod abi;

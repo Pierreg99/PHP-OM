@@ -385,3 +385,10 @@ mod tests {
         assert_eq!(php(&format!("<?php echo {};", "1+".repeat(300))), Err(Fault::Limit));
     }
 }
+
+ /// Byte offsets into original UTF-8 source, including end-of-input marker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TokenSpan { pub start: usize, pub end: usize }
+pub fn token_spans(source: &str, mode: Mode) -> Result<Vec<TokenSpan>, Fault> {
+    Ok(tokenize(source, mode)?.into_iter().map(|t| TokenSpan { start: t.start, end: t.end }).collect())
+}
